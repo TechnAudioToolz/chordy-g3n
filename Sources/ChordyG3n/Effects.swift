@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 
 /// Slider positions, 0 to 1.
-struct EffectSettings: Equatable {
+struct EffectSettings: Codable, Equatable {
     var reverb = 0.0
     var room = 0.35
     var slapback = 0.0

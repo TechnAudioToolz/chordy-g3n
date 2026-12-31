@@ -1,8 +1,8 @@
 import Foundation
 
 /// The key of a song: a home note and a seven-note scale.
-public struct MusicalKey: Hashable, Sendable {
-    public enum Scale: String, CaseIterable, Sendable {
+public struct MusicalKey: Codable, Hashable, Sendable {
+    public enum Scale: String, Codable, CaseIterable, Sendable {
         case major = "Major", minor = "Minor", dorian = "Dorian", phrygian = "Phrygian", lydian = "Lydian"
         case mixolydian = "Mixolydian", locrian = "Locrian", harmonicMinor = "Harmonic minor"
 
@@ -32,6 +32,34 @@ public struct MusicalKey: Hashable, Sendable {
     public var outside: [Int] { (1..<12).map { (tonic + $0) % 12 }.filter { !notes.contains($0) } }
 
     public func contains(_ chord: Chord) -> Bool { chord.pitchClasses.isSubset(of: notes) }
+
+    /// How to write the twelve notes in this key: one letter for each note of the
+    /// scale, from whichever home note needs the fewest sharps or flats.
+    public var spelling: [String] {
+        // Harmonic minor is written like minor, with its seventh note raised.
+        let signature = scale == .harmonicMinor ? Scale.minor.steps : scale.steps
+        func shifts(_ home: Int, _ steps: [Int]) -> [Int] {
+            (0..<7).map { i in
+                let shift = (tonic + steps[i] - Pitch.letterPitch[(home + i) % 7] + 24) % 12
+                return shift > 6 ? shift - 12 : shift
+            }
+        }
+        func cost(_ home: Int) -> Int { shifts(home, signature).reduce(0) { $0 + abs($1) } }
+        // On a tie, the usual name of the home note.
+        let usual = Pitch.letters.firstIndex(of: String(Pitch.names[tonic].prefix(1)))!
+        let home = (0..<7).filter { abs(shifts($0, signature)[0]) <= 1 }
+            .min { (cost($0), $0 == usual ? 0 : 1) < (cost($1), $1 == usual ? 0 : 1) }!
+        let lean = shifts(home, signature).reduce(0, +)
+        // For notes outside the scale; with one mark or none, the usual names read best.
+        var names = abs(lean) <= 1 ? Pitch.names
+            : lean > 0 ? ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+            : ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
+        // Double sharps and flats are correct on paper but no help in a chord name.
+        for (i, shift) in shifts(home, scale.steps).enumerated() where abs(shift) <= 1 {
+            names[notes[i]] = Pitch.letters[(home + i) % 7] + Pitch.mark(shift)
+        }
+        return names
+    }
 
     public struct Degree {
         public let numeral: String

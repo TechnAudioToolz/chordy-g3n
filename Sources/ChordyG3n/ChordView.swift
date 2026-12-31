@@ -94,6 +94,7 @@ final class ChordModel: ObservableObject {
 
 struct ChordView: View {
     @ObservedObject var model: ChordModel
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -191,6 +192,7 @@ struct ChordDiagram: View {
 /// The neck as the player sees it: nut on the left, high E on top.
 struct Fretboard: View {
     @ObservedObject var model: ChordModel
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
     private let gutter = 74.0
     private let footer = 22.0
 
@@ -234,7 +236,7 @@ struct Fretboard: View {
         let held = model.shape.frets[string]
         if held == nil { return fret == 0 ? .muted : .empty }
         guard held == fret, let midi = model.shape.midi[string] else { return .empty }
-        let note = model.shown?.noteName(midi % 12) ?? Pitch.names[midi % 12]
+        let note = model.shown?.noteName(midi % 12) ?? Pitch.spelling[midi % 12]
         let isRoot = model.shown?.root == midi % 12
         if fret == 0 { return .open(model.showsNotes ? note : "O", isRoot) }
         let finger = model.shape.fingering?.fingers[string].map(String.init)

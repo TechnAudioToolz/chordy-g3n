@@ -6,10 +6,10 @@ import SwiftUI
 final class Harmony: ObservableObject {
     static let shared = Harmony()
     /// nil shows every chord.
-    @Published var key: MusicalKey?
+    @Published var key: MusicalKey? { didSet { Pitch.spelling = key?.spelling ?? Pitch.names } }
     /// Picks the voicing nearest to the last chord.
     @Published var smooth = false
-    fileprivate var lastScale = MusicalKey.Scale.major
+    private(set) var lastScale = MusicalKey.Scale.major
 
     func setTonic(_ tonic: Int?) { key = tonic.map { MusicalKey(tonic: $0, scale: lastScale) } }
     func setScale(_ scale: MusicalKey.Scale) {
@@ -26,11 +26,11 @@ struct KeyPicker: View {
     var body: some View {
         HStack(spacing: 6) {
             Text("Key").font(.system(size: 14, weight: .medium))
-            menu(harmony.key.map { Pitch.names[$0.tonic] } ?? "Off", "Key") {
+            menu(harmony.key.map { $0.spelling[$0.tonic] } ?? "Off", "Key") {
                 item("Off", harmony.key == nil) { harmony.setTonic(nil) }
                 Divider()
                 ForEach(0..<12, id: \.self) { note in
-                    item(Pitch.names[note], harmony.key?.tonic == note) { harmony.setTonic(note) }
+                    item(name(note), harmony.key?.tonic == note) { harmony.setTonic(note) }
                 }
             }
             .help("Pick a key to see the chords that fit it")
@@ -43,6 +43,10 @@ struct KeyPicker: View {
             }
         }
         .fixedSize()
+    }
+    /// The home note as its own key would write it, such as D♭ major but C♯ minor.
+    private func name(_ note: Int) -> String {
+        harmony.key.map { MusicalKey(tonic: note, scale: $0.scale).spelling[note] } ?? Pitch.names[note]
     }
     private func item(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Toggle(title, isOn: Binding(get: { on }, set: { _ in action() }))

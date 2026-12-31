@@ -2,16 +2,20 @@ import SwiftUI
 
 @main
 struct ChordyG3nApp: App {
+    @StateObject private var song = SongStore(session: SongStore.sessionFile)
     init() { Player.loadPiano() }
 
     var body: some Scene {
         Window("Chordy G3n", id: "main") {
-            RootView()
+            RootView(song: song)
                 .frame(minWidth: 1000, minHeight: 826)
                 .preferredColorScheme(.dark)
+                .navigationTitle(song.file == nil ? "Chordy G3n" : song.title)
+                .onOpenURL { song.open($0) }
         }
         .defaultSize(width: 1200, height: 920)
         .windowResizability(.contentMinSize)
+        .commands { SongCommands(store: song) }
     }
 }
 
@@ -66,21 +70,20 @@ struct RootView: View {
     @StateObject private var chords: ChordModel
     @StateObject private var piano: PianoModel
     @StateObject private var organ = PianoModel(instrument: .organ)
-    @StateObject private var sequencer: SequencerModel
-    @StateObject private var effects = EffectsModel()
+    @StateObject private var song: SongStore
     @StateObject private var keyboard: KeyboardPlay
     @StateObject private var tuner: TunerModel
 
     /// The arguments let tests and screenshots start somewhere particular.
     init(screen: Screen = .guitar, chords: ChordModel? = nil,
          piano: PianoModel? = nil,
-         sequencer: SequencerModel? = nil,
+         song: SongStore? = nil,
          keyboard: KeyboardPlay? = nil,
          tuner: TunerModel? = nil) {
         _screen = State(initialValue: screen)
         _chords = StateObject(wrappedValue: chords ?? ChordModel())
         _piano = StateObject(wrappedValue: piano ?? PianoModel(instrument: .piano))
-        _sequencer = StateObject(wrappedValue: sequencer ?? SequencerModel())
+        _song = StateObject(wrappedValue: song ?? SongStore())
         _keyboard = StateObject(wrappedValue: keyboard ?? KeyboardPlay())
         _tuner = StateObject(wrappedValue: tuner ?? TunerModel())
     }
@@ -125,14 +128,14 @@ struct RootView: View {
             }
             if screen != .tuner {
                 Divider().overlay(Theme.line)
-                SequencerView(model: sequencer, effects: effects)
+                SequencerView(model: song.sequencer, song: song, effects: song.effects)
             }
         }
         .environmentObject(keyboard)
         .onAppear {
             keyboard.target = playable
             keyboard.start()
-            sequencer.onPlayOrStop = { [chords, piano, organ] in
+            song.sequencer.onPlayOrStop = { [chords, piano, organ] in
                 chords.loops = false
                 piano.loops = false
                 organ.loops = false
@@ -142,7 +145,7 @@ struct RootView: View {
         .onChange(of: screen) {
             keyboard.target = playable 
             if screen == .tuner {
-                sequencer.stop()
+                song.sequencer.stop()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -383,6 +383,83 @@ final class ViewTests: XCTestCase {
         Player.shared.silence()
     }
 
+    func testSongs() throws {
+        defer { Harmony.shared.setTonic(nil); Harmony.shared.setScale(.major); Harmony.shared.smooth = false; Player.shared.silence() }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let session = folder.appendingPathComponent("made/session.json"), file = folder.appendingPathComponent("Tune.chordy")
+
+        let store = SongStore(session: session)
+        XCTAssertFalse(store.isEdited)
+        let chord = Chord(root: 8, quality: ChordQuality.all[1])
+        store.sequencer.drop(ChordClip(chord: chord, instrument: .guitar, style: PlayStyle(mode: .strum, humanize: true)), on: 0)
+        store.sequencer.drop(ChordClip(chord: chord, instrument: .piano, inversion: 1), on: 5)
+        store.sequencer.tempo = 97
+        store.sequencer.length = 8
+        store.effects.settings.reverb = 0.4
+        Harmony.shared.setScale(.dorian)
+        Harmony.shared.setTonic(4)
+        Harmony.shared.smooth = true
+        let song = store.song
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8)) // kept without being asked
+        XCTAssertTrue(store.isEdited)
+
+        store.startOver()
+        XCTAssertTrue(store.sequencer.isEmpty)
+        XCTAssertNil(Harmony.shared.key)
+        XCTAssertEqual(Player.shared.tempo, 120)
+        store.song = song
+        store.keep()
+
+        // Quit and reopen, never having saved.
+        let again = SongStore(session: session)
+        XCTAssertEqual(again.song, song)
+        XCTAssertTrue(again.isEdited)
+        XCTAssertNil(again.file)
+        try again.write(to: file)
+        XCTAssertFalse(again.isEdited)
+        XCTAssertEqual(again.title, "Tune")
+        again.sequencer.tempo = 100
+        again.keep()
+        XCTAssertTrue(again.isEdited)
+        let third = SongStore(session: session)
+        XCTAssertEqual(third.file, file)
+        XCTAssertTrue(third.isEdited, "still knows it differs from the file")
+        XCTAssertEqual(third.sequencer.tempo, 100)
+        try third.read(from: file)
+        XCTAssertEqual(third.song, song)
+        XCTAssertFalse(third.isEdited)
+
+        // Names follow the key; notes don't.
+        XCTAssertEqual(third.sequencer.squares[0]?.spelled.name, "G♯m")
+        Harmony.shared.setTonic(3)
+        XCTAssertEqual(third.sequencer.squares[0]?.spelled.name, "A♭m")
+
+        // Damaged files change nothing, and a damaged session is put aside.
+        let before = third.song, bad = folder.appendingPathComponent("bad.chordy")
+        try Data("{".utf8).write(to: bad)
+        XCTAssertThrowsError(try third.read(from: bad))
+        XCTAssertEqual(third.song, before)
+        try Data("{".utf8).write(to: session)
+        XCTAssertNil(SongStore(session: session).file)
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: session.deletingLastPathComponent().path).contains { $0.contains("unreadable") })
+
+        // Values out of range are repaired, not played.
+        var odd = song
+        odd.tempo = 9000
+        odd.length = 5
+        odd.key?.tonic = 40
+        odd.squares = [ChordClip(instrument: .piano, name: "?", midi: [500])]
+        let fixed = try Song(data: odd.data)
+        XCTAssertEqual(fixed.tempo, 220)
+        XCTAssertEqual(fixed.length, 16)
+        XCTAssertNil(fixed.key)
+        XCTAssertEqual(fixed.squares, Array(repeating: nil, count: 16))
+        odd.version = 2
+        XCTAssertThrowsError(try Song(data: odd.data))
+    }
+
     func testOctaveButtons() {
         for instrument in [ChordClip.Instrument.piano, .organ] {
             let model = PianoModel(instrument: instrument)
@@ -448,8 +525,8 @@ final class ViewTests: XCTestCase {
         guitar.style = PlayStyle(mode: .strum, humanize: true)
         piano.style = PlayStyle(mode: .arpeggio, fast: true)
         piano.choose(root: 9, quality: ChordQuality.all[1])
-        try save(RootView(screen: .guitar, chords: guitar, sequencer: squares), "guitar.png")
-        try save(RootView(screen: .piano, piano: piano, sequencer: squares, keyboard: keyboard), "piano.png") {
+        try save(RootView(screen: .guitar, chords: guitar, song: SongStore(sequencer: squares)), "guitar.png")
+        try save(RootView(screen: .piano, piano: piano, song: SongStore(sequencer: squares), keyboard: keyboard), "piano.png") {
             keyboard.enabled = true
             keyboard.mode = .chords
         }
@@ -555,6 +632,17 @@ final class ViewTests: XCTestCase {
         Harmony.shared.setScale(.harmonicMinor)
         Harmony.shared.setTonic(6)
         Harmony.shared.smooth = true
+        let e = SequencerModel()
+        for i in 0..<4 { e.drop(ChordClip(chord: MusicalKey(tonic: 4, scale: .major).degrees[[0, 5, 2, 6][i]].chord, instrument: i == 1 ? .piano : .guitar), on: i * 4) }
+        let store = SongStore(sequencer: e)
+        try store.write(to: URL(fileURLWithPath: dir).appendingPathComponent("A long name for my second song.chordy"))
+        e.tempo = 90
+        store.keep()
+        Harmony.shared.setScale(.major)
+        Harmony.shared.setTonic(4)
+        try save(RootView(song: store), "song-min.png", CGSize(width: 1000, height: 826))
+        Harmony.shared.setScale(.harmonicMinor)
+        Harmony.shared.setTonic(6)
         try save(RootView(), "key-guitar-min.png", CGSize(width: 1000, height: 826))
         organ.choose(root: 6, quality: ChordQuality.all[14])
         try save(page(PianoView(model: organ), sequencer), "key-organ-min.png", CGSize(width: 1000, height: 826))

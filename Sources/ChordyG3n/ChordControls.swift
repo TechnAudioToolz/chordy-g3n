@@ -24,12 +24,12 @@ struct ChordPicker: View {
                         choice("\(degree.numeral)  \(chord.name)", chord, selected: current.root == chord.root, hint: typing.letter(forRoot: chord.root)) { pick(chord.root, chord.quality) }
                     }
                     ForEach(key.outside, id: \.self) { root in
-                        choice(Pitch.names[root], Chord(root: root, quality: current.quality), selected: current.root == root, minWidth: 0, fits: false,
+                        choice(Pitch.spelling[root], Chord(root: root, quality: current.quality), selected: current.root == root, minWidth: 0, fits: false,
                                hint: typing.letter(forRoot: root)) { pick(root, nil) }
                     }
                 } else {
                     ForEach(0..<12, id: \.self) { root in
-                        choice(Pitch.names[root], Chord(root: root, quality: current.quality), selected: current.root == root,
+                        choice(Pitch.spelling[root], Chord(root: root, quality: current.quality), selected: current.root == root,
                                hint: typing.letter(forRoot: root)) { pick(root, nil) }
                     }
                 }
@@ -105,6 +105,7 @@ struct ChordHeading: View {
     @Binding var showsNotes: Bool
     let clear: () -> Void
     let play: () -> Void
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
 
     var body: some View {
         let matches = ChordLibrary.identify(midi: midi)
@@ -165,7 +166,7 @@ struct ChordHeading: View {
             if !others.isEmpty { text += "     Also: " + others.joined(separator: ", ") }
             return text
         }
-        let notes = Set(midi.map { $0 % 12 }).sorted().map { Pitch.names[$0] }
+        let notes = Set(midi.map { $0 % 12 }).sorted().map { Pitch.spelling[$0] }
         return notes.isEmpty ? emptyText : "Notes: " + notes.joined(separator: "  ")
     }
 }

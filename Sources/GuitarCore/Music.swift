@@ -16,18 +16,21 @@ public enum Guitar {
 
 public enum Pitch {
     public static let names = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
-    private static let letters = ["C", "D", "E", "F", "G", "A", "B"]
-    private static let letterPitch = [0, 2, 4, 5, 7, 9, 11]
+    /// How the twelve notes are written now. The song's key sets it, so E major
+    /// has G♯ and never A♭. Only names on screen depend on it. Main thread only.
+    public static var spelling = names
+    static let letters = ["C", "D", "E", "F", "G", "A", "B"]
+    static let letterPitch = [0, 2, 4, 5, 7, 9, 11]
+
+    static func mark(_ shift: Int) -> String { String(repeating: shift > 0 ? "♯" : "♭", count: abs(shift)) }
 
     /// Spells a chord tone by scale degree, so C minor has E♭ and never D♯.
     public static func spell(root: Int, semitones: Int, degree: Int) -> String {
-        let rootLetter = letters.firstIndex(of: String(names[root].prefix(1)))!
+        let rootLetter = letters.firstIndex(of: String(spelling[root].prefix(1)))!
         let letter = (rootLetter + degree - 1) % 7
         var shift = ((root + semitones - letterPitch[letter]) % 12 + 12) % 12
         if shift > 6 { shift -= 12 }
-        let mark = shift >= 0 ? String(repeating: "♯", count: shift)
-                              : String(repeating: "♭", count: -shift)
-        return letters[letter] + mark
+        return letters[letter] + mark(shift)
     }
 }
 
@@ -77,7 +80,7 @@ public struct Chord: Hashable {
         self.quality = quality
     }
 
-    public var name: String { Pitch.names[root] + quality.suffix }
+    public var name: String { Pitch.spelling[root] + quality.suffix }
     public var pitchClasses: Set<Int> { Set(quality.tones.map { (root + $0.semitones) % 12 }) }
     public var noteNames: [String] {
         quality.tones.sorted { $0.degree < $1.degree }
@@ -87,7 +90,7 @@ public struct Chord: Hashable {
         for tone in quality.tones where (root + tone.semitones) % 12 == pitchClass {
             return Pitch.spell(root: root, semitones: tone.semitones, degree: tone.degree)
         }
-        return Pitch.names[pitchClass]
+        return Pitch.spelling[pitchClass]
     }
 
     /// Tones a voicing cannot leave out. Guitarists routinely drop a perfect
@@ -194,7 +197,7 @@ public enum ChordLibrary {
     public static func shapes(for chord: Chord, bass: Int? = nil) -> [Voicing] {
         let bass = bass ?? chord.root
         var result: [Voicing] = []
-        if bass == chord.root, let text = common[chord.name] { result.append(Voicing(text)) }
+        if bass == chord.root, let text = common[Pitch.names[chord.root] + chord.quality.suffix] { result.append(Voicing(text)) }
         let standard = barres(for: chord)
         for position in 1...(Guitar.maxFret - 3) {
             if result.first?.lowestFret == position { continue }

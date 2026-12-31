@@ -92,6 +92,7 @@ final class PianoModel: ObservableObject {
 
 struct PianoView: View {
     @ObservedObject var model: PianoModel
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -151,6 +152,7 @@ struct KeyLayout {
 
 struct Keyboard: View {
     @ObservedObject var model: PianoModel
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
     @EnvironmentObject private var typing: KeyboardPlay
     private let footer = 22.0
 
@@ -185,7 +187,7 @@ struct Keyboard: View {
         guard let fingers = Piano.fingers(for: model.notes) else { return "" }
         return String(fingers[index])
     }
-    private func name(_ key: Int) -> String { model.shown?.noteName(key % 12) ?? Pitch.names[key % 12] }
+    private func name(_ key: Int) -> String { model.shown?.noteName(key % 12) ?? Pitch.spelling[key % 12] }
 }
 
 struct PianoKey: View {

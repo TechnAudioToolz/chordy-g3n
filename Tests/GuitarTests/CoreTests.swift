@@ -49,16 +49,35 @@ final class CoreTests: XCTestCase {
 
     func testKeys() {
         func text(_ tonic: Int, _ scale: MusicalKey.Scale) -> String {
-            MusicalKey(tonic: tonic, scale: scale).degrees.map { "\($0.numeral) \($0.chord.name)" }.joined(separator: ", ")
+            let key = MusicalKey(tonic: tonic, scale: scale)
+            Pitch.spelling = key.spelling
+            defer { Pitch.spelling = Pitch.names }
+            return key.degrees.map { "\($0.numeral) \($0.chord.name)" }.joined(separator: ", ")
         }
         XCTAssertEqual(text(0, .major), "I C, ii Dm, iii Em, IV F, V G, vi Am, vii° Bdim")
         XCTAssertEqual(text(9, .minor), "i Am, ii° Bdim, III C, iv Dm, v Em, VI F, VII G")
         XCTAssertEqual(text(9, .dorian), "i Am, ii Bm, III C, IV D, v Em, vi° F♯dim, VII G")
-        XCTAssertEqual(text(9, .harmonicMinor), "i Am, ii° Bdim, III+ Caug, iv Dm, V E, VI F, vii° A♭dim")
+        XCTAssertEqual(text(9, .harmonicMinor), "i Am, ii° Bdim, III+ Caug, iv Dm, V E, VI F, vii° G♯dim")
+        XCTAssertEqual(text(4, .major), "I E, ii F♯m, iii G♯m, IV A, V B, vi C♯m, vii° D♯dim")
+        XCTAssertEqual(text(3, .major), "I E♭, ii Fm, iii Gm, IV A♭, V B♭, vi Cm, vii° Ddim")
+        XCTAssertEqual(text(1, .major), "I D♭, ii E♭m, iii Fm, IV G♭, V A♭, vi B♭m, vii° Cdim")
+        XCTAssertEqual(text(1, .minor), "i C♯m, ii° D♯dim, III E, iv F♯m, v G♯m, VI A, VII B")
+        XCTAssertEqual(text(6, .major), "I F♯, ii G♯m, iii A♯m, IV B, V C♯, vi D♯m, vii° E♯dim")
+        XCTAssertEqual(text(7, .minor), "i Gm, ii° Adim, III B♭, iv Cm, v Dm, VI E♭, VII F")
+        Pitch.spelling = MusicalKey(tonic: 4, scale: .major).spelling
+        XCTAssertEqual(Chord(root: 8, quality: ChordQuality.all[1]).noteNames, ["G♯", "B", "D♯"])
+        let respelled = ChordLibrary.shapes(for: Chord(root: 10, quality: ChordQuality.all[0]))
+        Pitch.spelling = Pitch.names
+        XCTAssertEqual(respelled, ChordLibrary.shapes(for: Chord(root: 10, quality: ChordQuality.all[0])), "spelling never changes shapes")
         for tonic in 0..<12 { for scale in MusicalKey.Scale.allCases {
             let key = MusicalKey(tonic: tonic, scale: scale)
             XCTAssertEqual(Set(key.notes + key.outside), Set(0..<12))
             XCTAssertEqual(key.outside.count, 5)
+            XCTAssertEqual(Set(key.spelling).count, 12, "every note has its own name")
+            for (note, name) in key.spelling.enumerated() {
+                let shift = name.dropFirst().reduce(0) { $0 + ($1 == "♯" ? 1 : -1) }
+                XCTAssertEqual((Pitch.letterPitch[Pitch.letters.firstIndex(of: String(name.prefix(1)))!] + shift + 12) % 12, note, "\(key) \(name)")
+            }
             XCTAssertTrue(key.degrees.allSatisfy { key.contains($0.chord) }, "\(key)")
         } }
         let c = MusicalKey(tonic: 0, scale: .major)

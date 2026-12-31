@@ -32,8 +32,8 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleIdentifier</key><string>local.chordyg3n</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
 <key>NSHighResolutionCapable</key><true/>
@@ -41,6 +41,17 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>UTTypeIdentifier</key><string>local.chordyg3n.chord-clip</string>
 <key>UTTypeDescription</key><string>Chordy G3n chord</string>
 <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+</dict><dict>
+<key>UTTypeIdentifier</key><string>local.chordyg3n.song</string>
+<key>UTTypeDescription</key><string>Chordy G3n song</string>
+<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>chordy</string></array></dict>
+</dict></array>
+<key>CFBundleDocumentTypes</key><array><dict>
+<key>CFBundleTypeName</key><string>Chordy G3n song</string>
+<key>CFBundleTypeRole</key><string>Editor</string>
+<key>LSHandlerRank</key><string>Owner</string>
+<key>LSItemContentTypes</key><array><string>local.chordyg3n.song</string></array>
 </dict></array>
 <key>NSMicrophoneUsageDescription</key><string>The tuner listens to your guitar to measure its pitch. Sound is never recorded or sent anywhere.</string>
 </dict></plist>

@@ -10,7 +10,7 @@ extension UTType {
 struct ChordClip: Codable, Hashable, Transferable {
     enum Instrument: String, Codable { case guitar, piano, organ }
     let instrument: Instrument
-    let name: String
+    var name: String
     let midi: [Int]
     var style = PlayStyle()
     /// The square it was dragged from, if any.
@@ -26,6 +26,13 @@ struct ChordClip: Codable, Hashable, Transferable {
             return ChordLibrary.identify(midi: midi).first?.chord
         }
         return Chord(root: root, quality: quality)
+    }
+    /// The chord with its name written for the song's key.
+    var spelled: ChordClip {
+        var clip = self
+        if let chord = root == nil ? nil : chord { clip.name = chord.name(bass: midi.min()) }
+        else if let match = ChordLibrary.identify(midi: midi).first { clip.name = match.name }
+        return clip
     }
     /// The same chord with other notes, renamed if the lowest one changes.
     func revoiced(_ notes: [Int]) -> ChordClip {
@@ -141,6 +148,7 @@ final class SequencerModel: ObservableObject {
     }
     func remove(at index: Int) { put(nil, at: index) }
     func clear() { squares.indices.forEach(remove) }
+    func load(_ clips: [ChordClip?]) { for i in squares.indices { put(clips[i], at: i) } }
 
     var midi: Data { MidiFile.data(squares: squares.prefix(length).map { $0.map { .init(notes: $0.midi, style: $0.style) } }, tempo: tempo) }
 
@@ -188,6 +196,7 @@ final class SequencerModel: ObservableObject {
 
 struct SequencerView: View {
     @ObservedObject var model: SequencerModel
+    var song: SongStore?
     @ObservedObject var effects: EffectsModel
 
     var body: some View {
@@ -211,7 +220,11 @@ struct SequencerView: View {
                 }
                 .help("How many squares play before starting over")
                 Spacer(minLength: 0)
-                Text("Drag chords into the squares, or out of the app as MIDI").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                if let song {
+                    SongControls(store: song)
+                    Spacer(minLength: 0)
+                }
+                Text("Drag chords into the squares, or out of the app as MIDI").lineLimit(1).font(.system(size: 12)).foregroundStyle(Theme.muted)
             }
             HStack(spacing: 8) {
                 control("Play", "play.fill", active: model.isPlaying, action: model.play)
@@ -295,14 +308,16 @@ private struct ExportButton: View {
 /// One beat of the sequencer.
 private struct Square: View {
     @ObservedObject var model: SequencerModel
+    @ObservedObject private var harmony = Harmony.shared // note names follow the key
     let index: Int
     @State private var targeted = false
     @State private var hovering = false
 
     var body: some View {
         let playing = model.current == index
+        let clip = model.squares[index]?.spelled
         ZStack {
-            if let clip = model.squares[index] {
+            if let clip {
                 var moving = clip
                 let _ = moving.from = index
                 ClipTile(clip: clip)
@@ -354,7 +369,7 @@ private struct Square: View {
             return true
         } isTargeted: { targeted = $0 }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Square \(index + 1), " + (model.squares[index].map { "\($0.name) \($0.instrument.rawValue), \($0.style.mode.rawValue)" } ?? "empty") + (index < model.length ? "" : ", not in use"))
+        .accessibilityLabel("Square \(index + 1), " + (clip.map { "\($0.name) \($0.instrument.rawValue), \($0.style.mode.rawValue)" } ?? "empty") + (index < model.length ? "" : ", not in use"))
     }
 
     private func arrow(_ icon: String, _ label: String, _ by: Int) -> some View {

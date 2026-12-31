@@ -25,6 +25,7 @@ A Mac app for finding chords on guitar and piano, building progressions, and dra
 
 **Keys and inversions**
 - Pick a key and one of 8 scales to get the seven chords that fit, numbered I to vii°. Anything outside the key is dimmed but still usable.
+- Sharps and flats are written to suit the key: G♯m in E major, A♭m in E♭ minor
 - Step through inversions on every instrument
 - **Smooth** picks the position closest to the last chord
 
@@ -37,6 +38,10 @@ A Mac app for finding chords on guitar and piano, building progressions, and dra
 - Drag chords into 4, 8, 12 or 16 squares, one beat each. Guitar and piano can share a loop.
 - Every square keeps its own instrument, style and inversion
 - 40 to 220 BPM, with reverb, room size and slapback
+
+**Songs**
+- Your squares, key, tempo and effects are still there when you reopen the app
+- Save songs as files and open them again, also by double-clicking them in Finder
 
 **MIDI**
 - Drag any chord, or the whole sequence, out of the app as a MIDI file, or save it with **Export MIDI**
@@ -65,12 +70,8 @@ A Mac app for finding chords on guitar and piano, building progressions, and dra
 | Caps Lock | Keyboard playing on or off |
 | Left / Right | Previous or next way to play |
 | ⌘1 to ⌘3 | Switch tabs |
+| ⌘N, ⌘O, ⌘S | New, open or save a song |
 | ⌘, | Sound card settings |
-
-## Known issues
-
-- Closing the app clears the squares. Export MIDI first if you want to keep them.
-- In some sharp keys, chords use the flat name: E major shows A♭m instead of G♯m. The notes are right.
 
 ## Build it yourself
 
