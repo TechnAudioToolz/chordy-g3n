@@ -1,0 +1,4 @@
+Salamander Grand Piano V3 by Alexander Holm (Yamaha C5)
+https://github.com/sfzinstruments/SalamanderGrandPiano
+Licensed under Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+Changes: 21 notes from velocity layer 10, renamed; the app shortens, retunes, balances and fades them when playing.
